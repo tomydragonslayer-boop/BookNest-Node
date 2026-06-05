@@ -4,11 +4,11 @@ const winston = require('winston');
 
 const environment = process.env.NODE_ENV || 'development';
 const isProduction = environment === 'production';
-const logsDirectory = path.join(process.cwd(), 'logs');
+// const logsDirectory = path.join(process.cwd(), 'logs');
 
-if (!fs.existsSync(logsDirectory)) {
-  fs.mkdirSync(logsDirectory, { recursive: true });
-}
+// if (!fs.existsSync(logsDirectory)) {
+//   fs.mkdirSync(logsDirectory, { recursive: true });
+// }
 
 const consoleFormat = isProduction
   ? winston.format.combine(
@@ -44,16 +44,16 @@ const logger = winston.createLogger({
     new winston.transports.Console({
       format: consoleFormat
     }),
-    new winston.transports.File({
-      filename: path.join(logsDirectory, 'error.log'),
-      level: 'error',
-      format: fileFormat
-    }),
-    new winston.transports.File({
-      filename: path.join(logsDirectory, 'combined.log'),
-      level: 'info',
-      format: fileFormat
-    })
+    // new winston.transports.File({
+    //   filename: path.join(logsDirectory, 'error.log'),
+    //   level: 'error',
+    //   format: fileFormat
+    // }),
+    // new winston.transports.File({
+    //   filename: path.join(logsDirectory, 'combined.log'),
+    //   level: 'info',
+    //   format: fileFormat
+    // })
   ],
   exitOnError: false
 });
