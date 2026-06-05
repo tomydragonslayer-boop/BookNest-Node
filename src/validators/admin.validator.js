@@ -25,9 +25,17 @@ const updateBookStatusSchema = Joi.object({
   })
 });
 
+const updateUserRoleSchema = Joi.object({
+  role: Joi.string().valid('user', 'admin').required().messages({
+    'any.only': 'Role must be user or admin',
+    'any.required': 'User role is required'
+  })
+});
+
 module.exports = {
   idParamSchema,
   listQuerySchema,
   updateUserStatusSchema,
+  updateUserRoleSchema,
   updateBookStatusSchema
 };

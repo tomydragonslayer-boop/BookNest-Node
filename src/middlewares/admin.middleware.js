@@ -6,7 +6,7 @@ const requireAdmin = (req, res, next) => {
     return;
   }
 
-  if (req.user.role !== 'admin') {
+  if (!['admin', 'superadmin'].includes(req.user.role)) {
     next(new AppError('Admin access is required', 403));
     return;
   }
@@ -14,4 +14,19 @@ const requireAdmin = (req, res, next) => {
   next();
 };
 
+const requireSuperAdmin = (req, res, next) => {
+  if (!req.user) {
+    next(new AppError('Authentication is required', 401));
+    return;
+  }
+
+  if (req.user.role !== 'superadmin') {
+    next(new AppError('Superadmin access is required', 403));
+    return;
+  }
+
+  next();
+};
+
 module.exports = requireAdmin;
+module.exports.requireSuperAdmin = requireSuperAdmin;

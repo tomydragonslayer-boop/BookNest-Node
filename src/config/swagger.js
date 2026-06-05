@@ -57,7 +57,7 @@ const swaggerDefinition = {
           firstName: { type: 'string', example: 'Ada' },
           lastName: { type: 'string', example: 'Lovelace' },
           email: { type: 'string', example: 'ada@example.com' },
-          role: { type: 'string', enum: ['user', 'admin'], example: 'user' },
+          role: { type: 'string', enum: ['user', 'admin', 'superadmin'], example: 'user' },
           profileImage: { type: 'string', nullable: true },
           isActive: { type: 'boolean', example: true },
           createdAt: { type: 'string', format: 'date-time' },
@@ -138,10 +138,14 @@ const swaggerDefinition = {
         properties: {
           _id: { type: 'string' },
           recipient: { type: 'string' },
-          type: { type: 'string', enum: ['new_review', 'new_comment', 'book_approved'] },
+          type: {
+            type: 'string',
+            enum: ['new_review', 'new_comment', 'book_approved', 'review_removed', 'role_changed', 'book_removed', 'book_status_changed']
+          },
           message: { type: 'string' },
           relatedBook: { oneOf: [{ type: 'string' }, { $ref: '#/components/schemas/Book' }], nullable: true },
           relatedUser: { oneOf: [{ type: 'string' }, { $ref: '#/components/schemas/User' }], nullable: true },
+          actionPath: { type: 'string', nullable: true },
           isRead: { type: 'boolean' },
           createdAt: { type: 'string', format: 'date-time' }
         }

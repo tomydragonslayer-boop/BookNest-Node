@@ -1,10 +1,6 @@
 require("node:dns/promises").setServers(["1.1.1.1", "8.8.8.8"]);
 
-const path = require('path');
-require('dotenv').config({
-  path: path.resolve(__dirname, '..', '.env')
-});
-require('dotenv').config();
+require('./src/config/loadEnv')();
 
 const app = require('./app');
 const { connectDatabase, disconnectDatabase } = require('./src/config/database');

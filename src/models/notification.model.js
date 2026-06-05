@@ -8,7 +8,7 @@ const notificationSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['new_review', 'new_comment', 'book_approved'],
+    enum: ['new_review', 'new_comment', 'book_approved', 'review_removed', 'role_changed', 'book_removed', 'book_status_changed'],
     required: [true, 'Notification type is required']
   },
   message: {
@@ -26,6 +26,11 @@ const notificationSchema = new mongoose.Schema({
     ref: 'User',
     default: null
   },
+  actionPath: {
+    type: String,
+    trim: true,
+    default: null
+  },
   isRead: {
     type: Boolean,
     default: false
@@ -38,6 +43,8 @@ const notificationSchema = new mongoose.Schema({
 
 // Recipient/read compound index accelerates unread notification queries for a user.
 notificationSchema.index({ recipient: 1, isRead: 1 });
+// Created-at TTL removes notifications after the retention window while read notifications remain visible until then.
+notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 14 });
 
 const Notification = mongoose.model('Notification', notificationSchema);
 

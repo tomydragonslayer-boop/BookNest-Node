@@ -49,7 +49,7 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['user', 'admin'],
+      enum: ['user', 'admin', 'superadmin'],
       default: 'user'
     },
     profileImage: {
@@ -126,6 +126,9 @@ userSchema.methods.compareRefreshToken = function compareRefreshToken(refreshTok
 };
 
 userSchema.statics.hashRefreshToken = hashRefreshToken;
+
+// Partial unique index enforces the single-superadmin rule without affecting normal users/admins.
+userSchema.index({ role: 1 }, { unique: true, partialFilterExpression: { role: 'superadmin' } });
 
 const User = mongoose.model('User', userSchema);
 

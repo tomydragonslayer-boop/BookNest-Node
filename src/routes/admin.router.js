@@ -2,11 +2,13 @@ const express = require('express');
 const adminController = require('../controllers/admin.controller');
 const authenticate = require('../middlewares/auth.middleware');
 const requireAdmin = require('../middlewares/admin.middleware');
+const { requireSuperAdmin } = require('../middlewares/admin.middleware');
 const { validate, validateRequest } = require('../middlewares/validate.middleware');
 const {
   idParamSchema,
   listQuerySchema,
   updateBookStatusSchema,
+  updateUserRoleSchema,
   updateUserStatusSchema
 } = require('../validators/admin.validator');
 
@@ -153,6 +155,22 @@ router.patch(
   adminController.updateUserStatus
 );
 
+router.patch(
+  '/users/:id/role',
+  requireSuperAdmin,
+  validateRequest({
+    params: idParamSchema,
+    body: updateUserRoleSchema
+  }),
+  adminController.updateUserRole
+);
+
+router.get(
+  '/users/:id/activity',
+  validate(idParamSchema, 'params'),
+  adminController.getUserActivity
+);
+
 router.delete(
   '/users/:id',
   validate(idParamSchema, 'params'),
@@ -172,6 +190,18 @@ router.patch(
     body: updateBookStatusSchema
   }),
   adminController.updateBookStatus
+);
+
+router.delete(
+  '/books/:id',
+  validate(idParamSchema, 'params'),
+  adminController.deleteBook
+);
+
+router.delete(
+  '/reviews/:id',
+  validate(idParamSchema, 'params'),
+  adminController.deleteReview
 );
 
 module.exports = router;

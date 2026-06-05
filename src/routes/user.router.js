@@ -129,6 +129,12 @@ router.post(
 );
 
 router.get(
+  '/profile/activity',
+  authenticate,
+  userController.getCurrentUserActivity
+);
+
+router.get(
   '/:id',
   validateRequest({
     params: userIdParamSchema

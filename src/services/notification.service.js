@@ -2,21 +2,23 @@ const Notification = require('../models/notification.model');
 const AppError = require('../utils/AppError');
 const { getPagination, getPaginationMetadata } = require('../utils/pagination');
 
-const notificationSelect = 'recipient type message relatedBook relatedUser isRead createdAt';
+const notificationSelect = 'recipient type message relatedBook relatedUser actionPath isRead createdAt';
 
 const createNotification = async ({
   recipient,
   type,
   message,
   relatedBook = null,
-  relatedUser = null
+  relatedUser = null,
+  actionPath = null
 }) => {
   const notification = await Notification.create({
     recipient,
     type,
     message,
     relatedBook,
-    relatedUser
+    relatedUser,
+    actionPath
   });
 
   const notificationResponse = await Notification.findById(notification._id)
@@ -29,7 +31,10 @@ const createNotification = async ({
 const getNotificationsForUser = async (userId, query) => {
   const { skip, limit, page } = getPagination(query);
   const filter = {
-    recipient: userId
+    recipient: userId,
+    createdAt: {
+      $gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)
+    }
   };
 
   const notifications = await Notification.find(filter)

@@ -1,3 +1,5 @@
+const Book = require('../models/book.model');
+const ReadingProgress = require('../models/readingProgress.model');
 const User = require('../models/user.model');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -6,6 +8,7 @@ const { uploadProfileImageToCloudinary } = require('../middlewares/upload.middle
 
 const publicUserSelect = 'firstName lastName email role profileImage isActive createdAt updatedAt';
 const privateUserSelect = '-password -refreshTokenHash -refreshTokenExpiresAt';
+const profileBookSelect = 'title author coverImage isPublished createdAt updatedAt';
 
 const getPublicUserProfile = asyncHandler(async (req, res) => {
   const user = await User.findOne({
@@ -104,9 +107,31 @@ const uploadProfileImage = asyncHandler(async (req, res) => {
   return sendSuccess(res, 200, 'Profile image uploaded successfully', user);
 });
 
+const getCurrentUserActivity = asyncHandler(async (req, res) => {
+  const [uploads, booksRead] = await Promise.all([
+    Book.find({ uploadedBy: req.user._id })
+      .select(profileBookSelect)
+      .sort({ createdAt: -1 })
+      .lean(),
+    ReadingProgress.countDocuments({
+      user: req.user._id,
+      progressPercent: 100
+    })
+  ]);
+
+  return sendSuccess(res, 200, 'Profile activity retrieved successfully', {
+    uploads,
+    stats: {
+      uploads: uploads.length,
+      booksRead
+    }
+  });
+});
+
 module.exports = {
   getPublicUserProfile,
   updateProfile,
   changePassword,
-  uploadProfileImage
+  uploadProfileImage,
+  getCurrentUserActivity
 };

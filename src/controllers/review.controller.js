@@ -2,6 +2,7 @@ const Book = require('../models/book.model');
 const Review = require('../models/review.model');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
+const notificationService = require('../services/notification.service');
 const { getPagination, getPaginationMetadata } = require('../utils/pagination');
 const { sendPaginatedSuccess, sendSuccess } = require('../utils/responseFormatter');
 
@@ -13,7 +14,7 @@ const ensureBookExists = async (bookId) => {
     _id: bookId,
     isPublished: true
   })
-    .select('_id uploadedBy')
+    .select('_id title uploadedBy')
     .lean();
 
   if (!book) {
@@ -66,6 +67,8 @@ const getReviewResponse = async (reviewId) => {
   return review;
 };
 
+const getUserDisplayName = (user) => [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() || 'A reader';
+
 const getReviewsForBook = asyncHandler(async (req, res) => {
   await ensureBookExists(req.params.bookId);
 
@@ -92,7 +95,7 @@ const getReviewsForBook = asyncHandler(async (req, res) => {
 });
 
 const createReview = asyncHandler(async (req, res) => {
-  await ensureBookExists(req.params.bookId);
+  const book = await ensureBookExists(req.params.bookId);
 
   const existingReview = await Review.findOne({
     user: req.user._id,
@@ -115,6 +118,19 @@ const createReview = asyncHandler(async (req, res) => {
   await recalculateBookRating(review.book);
 
   const reviewResponse = await getReviewResponse(review._id);
+
+  if (book.uploadedBy && book.uploadedBy.toString() !== req.user._id.toString()) {
+    const reviewerName = getUserDisplayName(reviewResponse.user);
+
+    await notificationService.createNotification({
+      recipient: book.uploadedBy,
+      type: 'new_review',
+      message: `${reviewerName} reviewed your book "${book.title}".`,
+      relatedBook: book._id,
+      relatedUser: req.user._id,
+      actionPath: `/books/${book._id}`
+    });
+  }
 
   return sendSuccess(res, 201, 'Review created successfully', reviewResponse);
 });
@@ -147,23 +163,40 @@ const updateReview = asyncHandler(async (req, res) => {
 });
 
 const deleteReview = asyncHandler(async (req, res) => {
-  const review = await Review.findById(req.params.id);
+  const review = await Review.findById(req.params.id)
+    .populate({
+      path: 'book',
+      select: 'title'
+    });
 
   if (!review) {
     throw new AppError('Review not found', 404);
   }
 
   const isOwner = review.user.toString() === req.user._id.toString();
-  const isAdmin = req.user.role === 'admin';
+  const isAdmin = ['admin', 'superadmin'].includes(req.user.role);
 
   if (!isOwner && !isAdmin) {
     throw new AppError('You do not have permission to delete this review', 403);
   }
 
-  const bookId = review.book;
+  const bookId = review.book?._id || review.book;
+  const bookTitle = review.book?.title || 'a book';
+  const reviewOwner = review.user;
 
   await review.deleteOne();
   await recalculateBookRating(bookId);
+
+  if (!isOwner && reviewOwner) {
+    await notificationService.createNotification({
+      recipient: reviewOwner,
+      type: 'review_removed',
+      message: `Your review on "${bookTitle}" was removed by an admin.`,
+      relatedBook: bookId,
+      relatedUser: req.user._id,
+      actionPath: `/books/${bookId}`
+    });
+  }
 
   return sendSuccess(res, 200, 'Review deleted successfully');
 });

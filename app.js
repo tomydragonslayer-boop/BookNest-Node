@@ -17,6 +17,7 @@ const errorMiddleware = require('./src/middlewares/error.middleware');
 const app = express();
 
 const isProduction = process.env.NODE_ENV === 'production';
+const trustProxy = process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) : 1;
 const clientOrigins = (process.env.CLIENT_URL || 'http://localhost:5173,http://localhost:3000')
   .split(',')
   .map((origin) => origin.trim())
@@ -30,6 +31,7 @@ const globalLimiter = rateLimit({
   max: rateLimitMaxRequests,
   standardHeaders: true,
   legacyHeaders: false,
+  skipSuccessfulRequests: true,
   message: {
     success: false,
     message: 'Too many requests, please try again later',
@@ -42,6 +44,7 @@ const authLimiter = rateLimit({
   max: authRateLimitMax,
   standardHeaders: true,
   legacyHeaders: false,
+  skipSuccessfulRequests: true,
   message: {
     success: false,
     message: 'Too many authentication attempts, please try again later',
@@ -50,6 +53,7 @@ const authLimiter = rateLimit({
 });
 
 app.disable('x-powered-by');
+app.set('trust proxy', trustProxy);
 
 app.use(helmet());
 app.use(cors({
@@ -64,7 +68,7 @@ app.use(cors({
   credentials: true
 }));
 app.use(globalLimiter);
-app.use('/api/v1/auth', authLimiter);
+app.use(['/api/v1/auth/login', '/api/v1/auth/register'], authLimiter);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(mongoSanitize());
